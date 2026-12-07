@@ -271,9 +271,96 @@
     .tab-panel.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
 
+    /* Context & Scope Filter Bar */
+    .context-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 11px;
+      padding: 8px 10px;
+      border-radius: var(--r-md);
+      background: var(--field);
+      border: 1px solid var(--line);
+    }
+    .scope-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .scope-pill {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: var(--bg);
+      color: var(--fg-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.12s ease;
+    }
+    .scope-pill:hover {
+      color: var(--fg);
+      background: var(--fill-hover);
+    }
+    .scope-pill.active {
+      background: var(--fill-active);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+      font-weight: 600;
+    }
+    .scope-count {
+      font-size: 10.5px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+    .chat-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    .chat-select {
+      max-width: 280px;
+      width: 100%;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--fg-2);
+      font-size: 11.5px;
+      text-overflow: ellipsis;
+    }
+    .chat-select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .empty-scope-box {
+      padding: 16px;
+      border-radius: var(--r-md);
+      background: var(--field);
+      border: 1px dashed var(--line);
+      text-align: center;
+      color: var(--fg-muted);
+      font-size: 12.5px;
+      margin-bottom: 14px;
+    }
+
     .roster-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
       gap: 8px;
       margin-bottom: 14px;
     }
@@ -305,7 +392,7 @@
       display: grid;
       place-items: center;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       flex: none;
       background: var(--fill-hover);
       color: var(--fg);
@@ -326,9 +413,11 @@
       border: 2px solid var(--bg);
     }
     .avatar-status.live { background: var(--success); }
+    .avatar-status.sub-done { background: var(--primary); }
+    .avatar-status.sub-err { background: var(--danger); }
     .agent-meta { min-width: 0; flex: 1; }
     .agent-name {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--fg);
       white-space: nowrap;
@@ -341,6 +430,35 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .subagent-telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      border-radius: var(--r-md);
+      background: color-mix(in srgb, var(--primary) 8%, var(--bg));
+      border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line));
+      font-size: 11.5px;
+    }
+    .tele-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--fg-2);
+      font-size: 11px;
+    }
+    .tele-chip code {
+      font-family: var(--mono);
+      color: var(--primary);
+      font-weight: 600;
     }
 
     .section {
@@ -406,7 +524,7 @@
       border-color: var(--primary);
     }
     .textarea {
-      min-height: 92px;
+      min-height: 110px;
       resize: vertical;
       line-height: 1.5;
     }
@@ -627,6 +745,7 @@
     .tag.global { color: var(--success); background: color-mix(in srgb, var(--success) 13%, transparent); }
     .tag.plugin { color: var(--purple); background: color-mix(in srgb, var(--purple) 13%, transparent); }
     .tag.project { color: var(--warning); background: color-mix(in srgb, var(--warning) 13%, transparent); }
+    .tag.subagent { color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); }
     .skill-desc {
       font-size: 12px;
       color: var(--fg-muted);
@@ -947,88 +1066,115 @@
   <main class="main">
     <!-- TAB 1 -->
     <section id="panel-profile" class="tab-panel active">
+      <!-- Scope & Chat Context Bar -->
+      <div class="context-bar">
+        <div class="scope-pills" id="scope-pills">
+          <button type="button" class="scope-pill" data-scope="chat" id="scope-btn-chat">
+            <span id="lbl-scope-chat"></span> <span id="cnt-scope-chat" class="scope-count">0</span>
+          </button>
+          <button type="button" class="scope-pill" data-scope="templates" id="scope-btn-templates">
+            <span id="lbl-scope-templates"></span> <span id="cnt-scope-templates" class="scope-count">0</span>
+          </button>
+          <button type="button" class="scope-pill" data-scope="all" id="scope-btn-all">
+            <span id="lbl-scope-all"></span> <span id="cnt-scope-all" class="scope-count">0</span>
+          </button>
+        </div>
+        <div class="chat-picker-wrap">
+          <select id="f-chat-source" class="chat-select" aria-label="Chat Source"></select>
+        </div>
+      </div>
+
+      <div id="empty-scope-box" class="empty-scope-box" style="display:none"></div>
       <div id="roster-strip" class="roster-strip"></div>
 
-      <div class="section">
-        <div class="section-head">
-          <h2 class="section-title"><span id="lbl-sec-profile"></span></h2>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="agent-origin-badge" class="tag plugin"></span>
-            <button type="button" class="danger-btn" id="btn-delete-agent"></button>
+      <div id="profile-editor-wrap">
+        <div class="section">
+          <div class="section-head">
+            <h2 class="section-title"><span id="lbl-sec-profile"></span></h2>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="agent-origin-badge" class="tag plugin"></span>
+              <button type="button" class="danger-btn" id="btn-delete-agent"></button>
+            </div>
           </div>
-        </div>
 
-        <div class="grid-2">
+          <div id="subagent-telemetry" class="subagent-telemetry" style="display:none"></div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-label"><span id="lbl-agent-id"></span></div>
+              <input type="text" class="input" id="f-id" placeholder="coder">
+            </div>
+            <div class="field">
+              <div class="field-label"><span id="lbl-agent-model"></span></div>
+              <select class="select-input" id="f-model">
+                <option value="gemini-4-carbon-high">Gemini 4 Carbon (High)</option>
+                <option value="gemini-4-hydrogen-high">Gemini 4 Hydrogen (High)</option>
+                <option value="gemini-4-argon-high">Gemini 4 Argon (High)</option>
+                <option value="gemini-4-argon-medium">Gemini 4 Argon (Medium)</option>
+                <option value="gemini-4-neon-medium">Gemini 4 Neon (Medium)</option>
+                <option value="gemini-3.8-flash-medium">Gemini 3.8 Flash (Medium)</option>
+                <option value="gemini-3.1-flash-image">Gemini 3.1 Flash Image</option>
+                <option value="claude-sonnet-5-5-medium">Claude Sonnet 5.5</option>
+                <option value="claude-opus-5-5-medium">Claude Opus 5.5</option>
+              </select>
+            </div>
+          </div>
+
           <div class="field">
-            <div class="field-label"><span id="lbl-agent-id"></span></div>
-            <input type="text" class="input" id="f-id" placeholder="coder">
+            <div class="field-label"><span id="lbl-agent-role"></span></div>
+            <input type="text" class="input" id="f-role">
           </div>
+
           <div class="field">
-            <div class="field-label"><span id="lbl-agent-model"></span></div>
-            <select class="select-input" id="f-model">
-              <option value="gemini-3.8-flash-medium">Gemini 3.8 Flash (Medium)</option>
-              <option value="gemini-4-neon-medium">Gemini 4 Neon (Medium)</option>
-              <option value="gemini-4-argon-medium">Gemini 4 Argon (Pro)</option>
-              <option value="claude-sonnet-5-5-medium">Claude Sonnet 5.5</option>
-              <option value="claude-opus-5-5-medium">Claude Opus 5.5</option>
-            </select>
+            <div class="field-label">
+              <span id="lbl-agent-persona"></span>
+              <button type="button" class="ghost-btn" id="btn-save-as-preset" style="height:22px; font-size:11px; padding:0 8px;"></button>
+            </div>
+            <textarea class="textarea" id="f-persona"></textarea>
+            <div class="presets-bar" id="presets-bar"></div>
           </div>
         </div>
 
-        <div class="field">
-          <div class="field-label"><span id="lbl-agent-role"></span></div>
-          <input type="text" class="input" id="f-role">
-        </div>
-
-        <div class="field">
-          <div class="field-label">
-            <span id="lbl-agent-persona"></span>
-            <button type="button" class="ghost-btn" id="btn-save-as-preset" style="height:22px; font-size:11px; padding:0 8px;"></button>
+        <!-- Tools -->
+        <div class="section">
+          <div class="section-head">
+            <h2 class="section-title" id="lbl-sec-tools"></h2>
+            <span id="tools-summary" style="font-size:11.5px; color:var(--fg-muted);"></span>
           </div>
-          <textarea class="textarea" id="f-persona"></textarea>
-          <div class="presets-bar" id="presets-bar"></div>
+          <div id="tools-grid" class="tools-grid"></div>
         </div>
-      </div>
 
-      <!-- Tools -->
-      <div class="section">
-        <div class="section-head">
-          <h2 class="section-title" id="lbl-sec-tools"></h2>
-          <span id="tools-summary" style="font-size:11.5px; color:var(--fg-muted);"></span>
-        </div>
-        <div id="tools-grid" class="tools-grid"></div>
-      </div>
-
-      <!-- Skills -->
-      <div class="section">
-        <div class="section-head">
-          <h2 class="section-title">
-            <span id="lbl-sec-skills"></span> (<span id="agent-skills-count">0</span>)
-          </h2>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="lbl-skill-click-hint" style="font-size:11px; color:var(--fg-muted);"></span>
-            <button type="button" class="ghost-btn" id="btn-clear-skills" style="height:24px; font-size:11px;"></button>
+        <!-- Skills -->
+        <div class="section">
+          <div class="section-head">
+            <h2 class="section-title">
+              <span id="lbl-sec-skills"></span> (<span id="agent-skills-count">0</span>)
+            </h2>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="lbl-skill-click-hint" style="font-size:11px; color:var(--fg-muted);"></span>
+              <button type="button" class="ghost-btn" id="btn-clear-skills" style="height:24px; font-size:11px;"></button>
+            </div>
           </div>
-        </div>
 
-        <div class="filter-bar">
-          <label class="search-box">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--fg-muted)">
-              <circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/>
-            </svg>
-            <input type="search" id="f-skill-search">
-          </label>
-          <div class="cat-pills" id="cat-pills">
-            <button type="button" class="cat-pill active" data-cat="all" id="cat-all"></button>
-            <button type="button" class="cat-pill" data-cat="assigned" id="cat-assigned"></button>
-            <button type="button" class="cat-pill" data-cat="global" id="cat-global"></button>
-            <button type="button" class="cat-pill" data-cat="project" id="cat-project"></button>
-            <button type="button" class="cat-pill" data-cat="plugin" id="cat-plugin"></button>
-            <button type="button" class="cat-pill" data-cat="builtin" id="cat-builtin"></button>
+          <div class="filter-bar">
+            <label class="search-box">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--fg-muted)">
+                <circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/>
+              </svg>
+              <input type="search" id="f-skill-search">
+            </label>
+            <div class="cat-pills" id="cat-pills">
+              <button type="button" class="cat-pill active" data-cat="all" id="cat-all"></button>
+              <button type="button" class="cat-pill" data-cat="assigned" id="cat-assigned"></button>
+              <button type="button" class="cat-pill" data-cat="global" id="cat-global"></button>
+              <button type="button" class="cat-pill" data-cat="project" id="cat-project"></button>
+              <button type="button" class="cat-pill" data-cat="plugin" id="cat-plugin"></button>
+              <button type="button" class="cat-pill" data-cat="builtin" id="cat-builtin"></button>
+            </div>
           </div>
-        </div>
 
-        <div id="skills-stack" class="skills-stack"></div>
+          <div id="skills-stack" class="skills-stack"></div>
+        </div>
       </div>
     </section>
 
@@ -1110,13 +1256,25 @@
           tabProfile: 'Команда и Характер',
           tabMatrix: 'Матрица скиллов',
           tabCreateSkill: '+ Новый скилл',
+          scopeChat: '⚡ В этом чате',
+          scopeTemplates: '🌍 Шаблоны',
+          scopeAll: 'Все',
+          autoChatOption: (label) => label ? `📍 Авто (текущий чат): ${label}` : '📍 Авто: текущий открытый чат',
+          recentChatOption: (title, subN, swN) => {
+            const parts = [];
+            if (subN > 0) parts.push(`${subN} субаг.`);
+            if (swN > 0) parts.push(`рой: ${swN}`);
+            return `💬 ${title} (${parts.join(', ')})`;
+          },
+          emptyChatScope: 'В этом чате оркестратор пока не запускал субагентов или рой. Переключитесь на «🌍 Шаблоны» или выберите чат с субагентами в списке справа.',
+          pillSubagents: (n) => `${n} субаг. в чате`,
           secProfile: 'Профиль и Характер',
-          deleteAgentBtn: '🗑️ Удалить агента',
-          agentId: 'Имя агента (@роль)',
+          deleteAgentBtn: '🗑️ Удалить шаблон',
+          agentId: 'Имя шаблона (@роль)',
           agentModel: 'Модель агента',
-          agentRole: 'Специализация (кратко)',
+          agentRole: 'Роль / Специализация',
           agentRolePh: 'Ведущий разработчик Python и архитектуры',
-          agentPersona: 'Системный промпт / Характер',
+          agentPersona: 'Системный промпт / Задание оркестратора',
           agentPersonaPh: 'Задайте характер, тон ответов, правила работы и запреты...',
           saveAsPreset: '+ Сохранить текущие поля как кнопку-шаблон',
           customizePresets: '⚙️ Настроить кнопки',
@@ -1148,8 +1306,8 @@
           saveSkillBtn: '💾 Сохранить скилл',
           saveSkillTextBtn: '💾 Сохранить текст скилла',
           builtinNote: 'Встроенный скилл: сохраняется как глобальное переопределение в ~/.gemini/config/skills/',
-          directNote: 'Сохраняется напрямую в файл SKILL.md (или кнопкой «Сохранить профиль» внизу)',
-          matrixHint: 'Единый обзор всех ботов и их навыков. Кликайте по ячейкам, чтобы включать или отключать скиллы, или нажмите на название скилла, чтобы открыть и отредактировать его текст.',
+          directNote: 'Сохраняется напрямую в файл SKILL.md (или кнопкой сохранения внизу)',
+          matrixHint: 'Единый обзор агентов выбранной группы и всех доступных навыков (включая проектные .agents/). Кликайте по ячейкам для привязки или нажмите на название скилла для правки.',
           matrixColSkill: 'Скилл (клик → текст)',
           nsTitle: 'Создание нового глобального скилла',
           nsName: 'ID скилла (латиницей через дефис)',
@@ -1160,6 +1318,7 @@
           nsSubmit: '✨ Создать скилл и привязать к текущему агенту',
           copyCmdBtn: '📋 Команда для чата',
           saveProfileBtn: '💾 Сохранить профиль',
+          saveAsTemplateBtn: '💾 Сохранить как глобальный шаблон',
           presetsWinTitle: '⚙️ Настройка кнопок-шаблонов (Специализация и Характер)',
           addPresetBtn: '➕ Добавить новую кнопку-шаблон',
           cancelBtn: 'Отмена',
@@ -1170,20 +1329,31 @@
           presetLabelField: 'Название кнопки (с эмодзи)',
           presetRoleField: 'Специализация (подставляется в поле)',
           presetPersonaField: 'Системный промпт / Характер',
+          badgeSubagent: (tp) => `🤖 Субагент чата (${tp})`,
           badgeSwarm: (t) => `🐝 В рое этого чата (${t})`,
+          badgeProject: '📁 Проектный агент',
           badgeTemplate: '🌍 Глобальный шаблон',
+          cardSubagentSub: (tp, steps) => `🤖 ${tp} · ${steps} шаг.`,
           cardSwarmSub: (n) => `🐝 Рой чата · ${n} ск.`,
+          cardProjectSub: (n) => `📁 Проект · ${n} ск.`,
           cardTemplateSub: (n) => `🌍 Шаблон · ${n} ск.`,
-          confirmDelAgentTitle: (id) => `⚠️ Удалить агента @${id}?`,
-          confirmDelAgentBody: (id) => `Профиль агента @${id} и его привязки скиллов будут удалены. Вы уверены?`,
+          teleStatusDone: '✅ Завершён',
+          teleStatusWorking: '⚡ В работе',
+          teleStatusError: '⚠️ Ошибка',
+          teleType: 'Тип',
+          teleSteps: 'Шагов',
+          teleProject: 'Проект',
+          teleSession: 'Сессия',
+          confirmDelAgentTitle: (id) => `⚠️ Удалить шаблон @${id}?`,
+          confirmDelAgentBody: (id) => `Глобальный шаблон @${id} и его привязки скиллов будут удалены с диска. Вы уверены?`,
           confirmDelSkillTitle: (nm) => `⚠️ Удалить скилл "${nm}"?`,
           confirmDelSkillBody: (fd) => `Папка глобального скилла (~/.gemini/config/skills/${fd}) и файл SKILL.md будут безвозвратно удалены.`,
           confirmDelPresetTitle: (lbl) => `⚠️ Удалить кнопку «${lbl}»?`,
           confirmDelPresetBody: 'Этот шаблон специализации и характера будет удалён из списка быстрых кнопок.',
           toastPresetApplied: (lbl) => `Применён шаблон «${lbl}»`,
           toastPresetsSaved: '✅ Кнопки-шаблоны сохранены',
-          toastAgentSaved: (id, n) => `✅ Сохранён профиль @${id} (${n} скилл.)`,
-          toastAgentDeleted: (id) => `🗑️ Агент @${id} удалён`,
+          toastAgentSaved: (id, n) => `✅ Сохранён глобальный шаблон @${id} (${n} скилл.)`,
+          toastAgentDeleted: (id) => `🗑️ Шаблон @${id} удалён`,
           toastSkillSaved: (p) => `✅ Файл скилла обновлён: ${p}`,
           toastSkillDeleted: (nm) => `🗑️ Скилл "${nm}" удалён`,
           toastSkillCreated: (nm, id) => `✨ Скилл "${nm}" создан и включён для @${id}`,
@@ -1196,13 +1366,25 @@
           tabProfile: 'Team & Persona',
           tabMatrix: 'Skills Matrix',
           tabCreateSkill: '+ New Skill',
+          scopeChat: '⚡ In This Chat',
+          scopeTemplates: '🌍 Templates',
+          scopeAll: 'All',
+          autoChatOption: (label) => label ? `📍 Auto (active chat): ${label}` : '📍 Auto: current active chat',
+          recentChatOption: (title, subN, swN) => {
+            const parts = [];
+            if (subN > 0) parts.push(`${subN} subagents`);
+            if (swN > 0) parts.push(`swarm: ${swN}`);
+            return `💬 ${title} (${parts.join(', ')})`;
+          },
+          emptyChatScope: 'No subagents or swarm workers have been spawned in this chat yet. Switch to "🌍 Templates" or pick another multi-agent chat on the right.',
+          pillSubagents: (n) => `${n} chat subagents`,
           secProfile: 'Profile & Persona',
-          deleteAgentBtn: '🗑️ Delete Agent',
-          agentId: 'Agent Name (@role)',
+          deleteAgentBtn: '🗑️ Delete Template',
+          agentId: 'Template Name (@role)',
           agentModel: 'Agent Model',
-          agentRole: 'Specialization (short)',
+          agentRole: 'Role / Specialization',
           agentRolePh: 'Lead Python & Architecture Developer',
-          agentPersona: 'System Prompt / Persona',
+          agentPersona: 'System Prompt / Orchestrator Brief',
           agentPersonaPh: 'Define character, tone, workflow rules, and restrictions...',
           saveAsPreset: '+ Save current fields as preset button',
           customizePresets: '⚙️ Customize Buttons',
@@ -1234,8 +1416,8 @@
           saveSkillBtn: '💾 Save Skill',
           saveSkillTextBtn: '💾 Save Skill Text',
           builtinNote: 'Built-in skill: saved as a global override in ~/.gemini/config/skills/',
-          directNote: 'Saved directly to SKILL.md (or via "Save Profile" below)',
-          matrixHint: 'Unified overview of all agents and skills. Click cells to toggle skills, or click a skill name to view and edit its text.',
+          directNote: 'Saved directly to SKILL.md (or via Save button below)',
+          matrixHint: 'Unified overview of agents in the selected scope and all discovered skills (including project .agents/). Click cells to toggle skills, or click a skill name to view and edit.',
           matrixColSkill: 'Skill (click → text)',
           nsTitle: 'Create New Global Skill',
           nsName: 'Skill ID (kebab-case)',
@@ -1246,6 +1428,7 @@
           nsSubmit: '✨ Create Skill & Assign to Current Agent',
           copyCmdBtn: '📋 Copy Chat Command',
           saveProfileBtn: '💾 Save Profile',
+          saveAsTemplateBtn: '💾 Save as Global Template',
           presetsWinTitle: '⚙️ Customize Preset Buttons (Specialization & Persona)',
           addPresetBtn: '➕ Add New Preset Button',
           cancelBtn: 'Cancel',
@@ -1256,20 +1439,31 @@
           presetLabelField: 'Button Label (with emoji)',
           presetRoleField: 'Specialization (fills role field)',
           presetPersonaField: 'System Prompt / Persona',
+          badgeSubagent: (tp) => `🤖 Chat Subagent (${tp})`,
           badgeSwarm: (t) => `🐝 Active in Chat Swarm (${t})`,
+          badgeProject: '📁 Project Agent',
           badgeTemplate: '🌍 Global Template',
+          cardSubagentSub: (tp, steps) => `🤖 ${tp} · ${steps} st.`,
           cardSwarmSub: (n) => `🐝 Chat Swarm · ${n} sk.`,
+          cardProjectSub: (n) => `📁 Project · ${n} sk.`,
           cardTemplateSub: (n) => `🌍 Template · ${n} sk.`,
-          confirmDelAgentTitle: (id) => `⚠️ Delete agent @${id}?`,
-          confirmDelAgentBody: (id) => `Agent profile @${id} and its skill bindings will be deleted. Are you sure?`,
+          teleStatusDone: '✅ Completed',
+          teleStatusWorking: '⚡ Working',
+          teleStatusError: '⚠️ Error',
+          teleType: 'Type',
+          teleSteps: 'Steps',
+          teleProject: 'Project',
+          teleSession: 'Session',
+          confirmDelAgentTitle: (id) => `⚠️ Delete template @${id}?`,
+          confirmDelAgentBody: (id) => `Global template @${id} and its skill bindings will be deleted from disk. Are you sure?`,
           confirmDelSkillTitle: (nm) => `⚠️ Delete skill "${nm}"?`,
           confirmDelSkillBody: (fd) => `Global skill folder (~/.gemini/config/skills/${fd}) and SKILL.md will be permanently deleted.`,
           confirmDelPresetTitle: (lbl) => `⚠️ Delete button "${lbl}"?`,
           confirmDelPresetBody: 'This specialization and persona preset will be removed from quick buttons.',
           toastPresetApplied: (lbl) => `Applied preset "${lbl}"`,
           toastPresetsSaved: '✅ Preset buttons saved',
-          toastAgentSaved: (id, n) => `✅ Saved profile @${id} (${n} skills)`,
-          toastAgentDeleted: (id) => `🗑️ Agent @${id} deleted`,
+          toastAgentSaved: (id, n) => `✅ Saved global template @${id} (${n} skills)`,
+          toastAgentDeleted: (id) => `🗑️ Template @${id} deleted`,
           toastSkillSaved: (p) => `✅ Skill file updated: ${p}`,
           toastSkillDeleted: (nm) => `🗑️ Skill "${nm}" deleted`,
           toastSkillCreated: (nm, id) => `✨ Skill "${nm}" created & enabled for @${id}`,
@@ -1282,13 +1476,25 @@
           tabProfile: 'Jamoa va Xarakter',
           tabMatrix: 'Ko‘nikmalar matritsasi',
           tabCreateSkill: '+ Yangi ko‘nikma',
+          scopeChat: '⚡ Ushbu chatda',
+          scopeTemplates: '🌍 Shablonlar',
+          scopeAll: 'Barchasi',
+          autoChatOption: (label) => label ? `📍 Avto (joriy chat): ${label}` : '📍 Avto: joriy ochiq chat',
+          recentChatOption: (title, subN, swN) => {
+            const parts = [];
+            if (subN > 0) parts.push(`${subN} subagent`);
+            if (swN > 0) parts.push(`gala: ${swN}`);
+            return `💬 ${title} (${parts.join(', ')})`;
+          },
+          emptyChatScope: 'Ushbu chatda orkestrator hali subagentlar yoki gala yaratmagan. «🌍 Shablonlar» bo‘limiga o‘ting yoki o‘ngdan boshqa chatni tanlang.',
+          pillSubagents: (n) => `Chatda ${n} subagent`,
           secProfile: 'Profil va Xarakter',
-          deleteAgentBtn: '🗑️ Agentni o‘chirish',
-          agentId: 'Agent nomi (@rol)',
+          deleteAgentBtn: '🗑️ Shablonni o‘chirish',
+          agentId: 'Shablon nomi (@rol)',
           agentModel: 'Agent modeli',
-          agentRole: 'Mutaxassisligi (qisqacha)',
+          agentRole: 'Rol / Mutaxassisligi',
           agentRolePh: 'Yetakchi Python va arxitektura dasturchisi',
-          agentPersona: 'Tizim prompti / Xarakter',
+          agentPersona: 'Tizim prompti / Orkestrator vazifasi',
           agentPersonaPh: 'Agent xarakteri, javob uslubi, qoidalar va cheklovlarni kiriting...',
           saveAsPreset: '+ Joriy maydonlarni shablon tugma sifatida saqlash',
           customizePresets: '⚙️ Tugmalarni sozlash',
@@ -1321,7 +1527,7 @@
           saveSkillTextBtn: '💾 Ko‘nikma matnini saqlash',
           builtinNote: 'O‘rnatilgan ko‘nikma: ~/.gemini/config/skills/ ichida global qayta yozish sifatida saqlanadi',
           directNote: 'To‘g‘ridan-to‘g‘ri SKILL.md fayliga saqlanadi',
-          matrixHint: 'Barcha agentlar va ularning ko‘nikmalari jadvali. Katakchalarni bosib ko‘nikmalarni yoqing/o‘chiring yoki ko‘nikma nomini bosib matnini tahrirlang.',
+          matrixHint: 'Tanlangan guruhdagi agentlar va barcha ko‘nikmalar (shu jumladan loyiha .agents/) jadvali. Katakchalarni bosib ko‘nikmalarni yoqing/o‘chiring yoki nomini bosib tahrirlang.',
           matrixColSkill: 'Ko‘nikma (bosish → matn)',
           nsTitle: 'Yangi global ko‘nikma yaratish',
           nsName: 'Ko‘nikma ID (lotin harflari va defis bilan)',
@@ -1332,6 +1538,7 @@
           nsSubmit: '✨ Ko‘nikma yaratish va joriy agentga biriktirish',
           copyCmdBtn: '📋 Chat uchun buyruq',
           saveProfileBtn: '💾 Profilni saqlash',
+          saveAsTemplateBtn: '💾 Global shablon sifatida saqlash',
           presetsWinTitle: '⚙️ Shablon tugmalarni sozlash (Mutaxassislik va Xarakter)',
           addPresetBtn: '➕ Yangi shablon tugma qo‘shish',
           cancelBtn: 'Bekor qilish',
@@ -1342,20 +1549,31 @@
           presetLabelField: 'Tugma nomi (emodzi bilan)',
           presetRoleField: 'Mutaxassisligi (maydonga tushadi)',
           presetPersonaField: 'Tizim prompti / Xarakter',
+          badgeSubagent: (tp) => `🤖 Chat subagenti (${tp})`,
           badgeSwarm: (t) => `🐝 Ushbu chat galasida (${t})`,
+          badgeProject: '📁 Loyiha agenti',
           badgeTemplate: '🌍 Global shablon',
+          cardSubagentSub: (tp, steps) => `🤖 ${tp} · ${steps} qadam`,
           cardSwarmSub: (n) => `🐝 Chat galasi · ${n} ko‘n.`,
+          cardProjectSub: (n) => `📁 Loyiha · ${n} ko‘n.`,
           cardTemplateSub: (n) => `🌍 Shablon · ${n} ko‘n.`,
-          confirmDelAgentTitle: (id) => `⚠️ @${id} agentini o‘chirasizmi?`,
-          confirmDelAgentBody: (id) => `@${id} agent profili va uning ko‘nikmalar bog‘lamalari o‘chiriladi. Ishonchingiz komilmi?`,
+          teleStatusDone: '✅ Yakunlangan',
+          teleStatusWorking: '⚡ Jarayonda',
+          teleStatusError: '⚠️ Xatolik',
+          teleType: 'Turi',
+          teleSteps: 'Qadamlar',
+          teleProject: 'Loyiha',
+          teleSession: 'Sessiya',
+          confirmDelAgentTitle: (id) => `⚠️ @${id} shablonini o‘chirasizmi?`,
+          confirmDelAgentBody: (id) => `@${id} global shabloni va ko‘nikmalar bog‘lamalari diskdan o‘chiriladi. Ishonchingiz komilmi?`,
           confirmDelSkillTitle: (nm) => `⚠️ "${nm}" ko‘nikmasini o‘chirasizmi?`,
           confirmDelSkillBody: (fd) => `Global ko‘nikma papkasi (~/.gemini/config/skills/${fd}) va SKILL.md fayli butunlay o‘chiriladi.`,
           confirmDelPresetTitle: (lbl) => `⚠️ «${lbl}» tugmasini o‘chirasizmi?`,
           confirmDelPresetBody: 'Ushbu mutaxassislik va xarakter shabloni tezkor tugmalar ro‘yxatidan o‘chiriladi.',
           toastPresetApplied: (lbl) => `«${lbl}» shabloni qo‘llandi`,
           toastPresetsSaved: '✅ Shablon tugmalar saqlandi',
-          toastAgentSaved: (id, n) => `✅ @${id} profili saqlandi (${n} ko‘nikma)`,
-          toastAgentDeleted: (id) => `🗑️ @${id} agenti o‘chirildi`,
+          toastAgentSaved: (id, n) => `✅ @${id} global shabloni saqlandi (${n} ko‘nikma)`,
+          toastAgentDeleted: (id) => `🗑️ @${id} shabloni o‘chirildi`,
           toastSkillSaved: (p) => `✅ Ko‘nikma fayli yangilandi: ${p}`,
           toastSkillDeleted: (nm) => `🗑️ "${nm}" ko‘nikmasi o‘chirildi`,
           toastSkillCreated: (nm, id) => `✨ "${nm}" ko‘nikmasi yaratildi va @${id} uchun yoqildi`,
@@ -1373,6 +1591,12 @@
         presets: [],
         draftPresets: [],
         latestSwarm: null,
+        activeChatMeta: null,
+        recentChats: [],
+        overrideConvId: '',
+        lastResolvedHostConvId: null,
+        agentScope: 'all',
+        scopeInitializedForConv: null,
         selectedId: null,
         expandedSkill: null,
         activeSkillGetter: null,
@@ -1382,8 +1606,12 @@
 
       const $ = (id) => document.getElementById(id);
       const t = () => I18N[state.lang] || I18N.ru;
-      const params = new URLSearchParams(location.search);
-      const currentConvId = () => window.sidecar?.conversationId || params.get('conversationId') || '';
+      const rawSearch =
+        (typeof window.__ANTIGRAVITY_SIDECAR_SEARCH__ === 'string' && window.__ANTIGRAVITY_SIDECAR_SEARCH__) ||
+        location.search;
+      const params = new URLSearchParams(rawSearch);
+      const hostConvId = () => window.sidecar?.conversationId || params.get('conversationId') || '';
+      const effectiveConvId = () => state.overrideConvId || hostConvId();
 
       function toBase64(obj) {
         const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -1401,6 +1629,45 @@
         } catch (err) {
           return { ok: false, error: String(err) };
         }
+      }
+
+      function computeInitials(ag) {
+        const label = String(ag.displayName || ag.slug || ag.id || 'A').replace(/^@/, '').trim();
+        const words = label.split(/[\s_-]+/).filter(Boolean);
+        if (words.length >= 2) {
+          return (words[0][0] + words[1][0]).toUpperCase();
+        }
+        return label.slice(0, 2).toUpperCase();
+      }
+
+      function formatModelLabel(modelId) {
+        if (!modelId) return 'Gemini 3.8 Flash (Medium)';
+        return String(modelId)
+          .split('-')
+          .map((w) => (w.length <= 2 && /\d/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+          .join(' ');
+      }
+
+      function ensureModelOption(modelId) {
+        if (!modelId) return;
+        const sel = $('f-model');
+        for (const opt of sel.options) {
+          if (opt.value === modelId) return;
+        }
+        const opt = document.createElement('option');
+        opt.value = modelId;
+        opt.textContent = formatModelLabel(modelId);
+        sel.appendChild(opt);
+      }
+
+      function visibleAgents() {
+        if (state.agentScope === 'chat') {
+          return state.agents.filter((a) => a.isChatAgent);
+        }
+        if (state.agentScope === 'templates') {
+          return state.agents.filter((a) => !a.isChatAgent);
+        }
+        return state.agents;
       }
 
       function askConfirm({ title, body, okLabel, onConfirm }) {
@@ -1432,13 +1699,21 @@
       }
 
       function currentAgent() {
-        return state.agents.find((a) => a.id === state.selectedId) || state.agents[0] || null;
+        const vis = visibleAgents();
+        return vis.find((a) => a.id === state.selectedId) || vis[0] || null;
       }
 
       function syncInputsToState() {
         const ag = currentAgent();
         if (!ag) return;
-        ag.id = $('f-id').value.trim() || ag.id;
+        const enteredSlug = $('f-id').value.trim();
+        if (enteredSlug) {
+          ag.slug = enteredSlug;
+          if (!ag.isChatAgent) {
+            ag.id = enteredSlug;
+            ag.displayName = `@${enteredSlug}`;
+          }
+        }
         ag.model = $('f-model').value;
         ag.roleTitle = $('f-role').value.trim();
         ag.persona = $('f-persona').value;
@@ -1456,6 +1731,9 @@
         $('tab-lbl-profile').textContent = tr.tabProfile;
         $('tab-lbl-matrix').textContent = tr.tabMatrix;
         $('tab-lbl-create').textContent = tr.tabCreateSkill;
+        $('lbl-scope-chat').textContent = tr.scopeChat;
+        $('lbl-scope-templates').textContent = tr.scopeTemplates;
+        $('lbl-scope-all').textContent = tr.scopeAll;
         $('lbl-sec-profile').textContent = tr.secProfile;
         $('btn-delete-agent').textContent = tr.deleteAgentBtn;
         $('lbl-agent-id').textContent = tr.agentId;
@@ -1485,11 +1763,48 @@
         $('ns-body').placeholder = tr.nsBodyPh;
         $('btn-create-skill').textContent = tr.nsSubmit;
         $('btn-copy-cmd').textContent = tr.copyCmdBtn;
-        $('btn-save').textContent = tr.saveProfileBtn;
         $('lbl-presets-win-title').textContent = tr.presetsWinTitle;
         $('btn-add-preset').textContent = tr.addPresetBtn;
         $('presets-cancel').textContent = tr.cancelBtn;
         $('presets-save').textContent = tr.savePresetsBtn;
+      }
+
+      function renderContextBar() {
+        const tr = t();
+        const chatAgents = state.agents.filter((a) => a.isChatAgent);
+        const tplAgents = state.agents.filter((a) => !a.isChatAgent);
+
+        $('cnt-scope-chat').textContent = String(chatAgents.length);
+        $('cnt-scope-templates').textContent = String(tplAgents.length);
+        $('cnt-scope-all').textContent = String(state.agents.length);
+
+        document.querySelectorAll('.scope-pill').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-scope') === state.agentScope);
+        });
+
+        const sel = $('f-chat-source');
+        sel.innerHTML = '';
+
+        const hostId = hostConvId();
+        const hostChatInRecent = state.recentChats.find((c) => c.conversationId === hostId);
+        const autoLabel =
+          !state.overrideConvId && state.activeChatMeta?.projectName
+            ? state.activeChatMeta.projectName
+            : hostChatInRecent?.projectName || hostChatInRecent?.title || '';
+
+        const autoOpt = document.createElement('option');
+        autoOpt.value = '';
+        autoOpt.textContent = tr.autoChatOption(autoLabel);
+        sel.appendChild(autoOpt);
+
+        for (const rc of state.recentChats) {
+          const opt = document.createElement('option');
+          opt.value = rc.conversationId;
+          opt.textContent = tr.recentChatOption(rc.title, rc.subagentCount, rc.swarmCount);
+          sel.appendChild(opt);
+        }
+
+        sel.value = state.overrideConvId || '';
       }
 
       function renderPresetsBar() {
@@ -1645,7 +1960,7 @@
         state.draftPresets = state.presets.map((p) => ({ ...p }));
         state.draftPresets.push({
           id: `preset-${Date.now()}`,
-          label: `⭐ ${ag?.id || 'Preset'}`,
+          label: `⭐ ${ag?.displayName || ag?.slug || 'Preset'}`,
           roleTitle: $('f-role').value.trim(),
           persona: $('f-persona').value.trim()
         });
@@ -1658,21 +1973,47 @@
       function renderRoster() {
         const tr = t();
         const wrap = $('roster-strip');
+        const emptyBox = $('empty-scope-box');
+        const editorWrap = $('profile-editor-wrap');
         wrap.innerHTML = '';
-        $('cnt-agents').textContent = String(state.agents.length);
+
+        const vis = visibleAgents();
+        $('cnt-agents').textContent = String(vis.length);
         $('cnt-skills').textContent = String(state.skills.length);
 
-        for (const ag of state.agents) {
+        if (vis.length === 0) {
+          emptyBox.style.display = 'block';
+          emptyBox.textContent = tr.emptyChatScope;
+          editorWrap.style.display = 'none';
+          return;
+        }
+        emptyBox.style.display = 'none';
+        editorWrap.style.display = 'block';
+
+        if (!state.selectedId || !vis.some((a) => a.id === state.selectedId)) {
+          state.selectedId = vis[0].id;
+        }
+
+        for (const ag of vis) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'agent-card' + (ag.id === state.selectedId ? ' active' : '');
+          btn.title = ag.roleTitle ? `${ag.displayName || ag.slug} — ${ag.roleTitle}` : (ag.displayName || ag.slug);
 
           const av = document.createElement('div');
           av.className = 'agent-avatar';
-          av.textContent = (ag.id || 'A').slice(0, 2).toUpperCase();
+          av.textContent = computeInitials(ag);
 
           const dot = document.createElement('span');
-          dot.className = 'avatar-status' + (ag.swarmStatus ? ' live' : '');
+          let dotCls = 'avatar-status';
+          if (ag.subagentInfo) {
+            if (ag.subagentInfo.status === 'working') dotCls += ' live';
+            else if (ag.subagentInfo.status === 'error') dotCls += ' sub-err';
+            else dotCls += ' sub-done';
+          } else if (ag.swarmStatus) {
+            dotCls += ' live';
+          }
+          dot.className = dotCls;
           av.appendChild(dot);
 
           const meta = document.createElement('div');
@@ -1680,12 +2021,20 @@
 
           const nm = document.createElement('div');
           nm.className = 'agent-name';
-          nm.textContent = `@${ag.id}`;
+          nm.textContent = ag.displayName || `@${ag.slug || ag.id}`;
 
           const sub = document.createElement('div');
           sub.className = 'agent-sub';
           const skCount = (ag.skills || []).length;
-          sub.textContent = ag.swarmStatus ? tr.cardSwarmSub(skCount) : tr.cardTemplateSub(skCount);
+          if (ag.subagentInfo) {
+            sub.textContent = tr.cardSubagentSub(ag.subagentInfo.typeName, ag.subagentInfo.stepsCount || 0);
+          } else if (ag.swarmStatus) {
+            sub.textContent = tr.cardSwarmSub(skCount);
+          } else if (ag.scopeType === 'project_agent') {
+            sub.textContent = tr.cardProjectSub(skCount);
+          } else {
+            sub.textContent = tr.cardTemplateSub(skCount);
+          }
 
           meta.appendChild(nm);
           meta.appendChild(sub);
@@ -1705,13 +2054,54 @@
         const tr = t();
         const ag = currentAgent();
         if (!ag) return;
-        $('f-id').value = ag.id;
+
+        $('f-id').value = ag.slug || ag.id;
+        ensureModelOption(ag.model || 'gemini-3.8-flash-medium');
         $('f-model').value = ag.model || 'gemini-3.8-flash-medium';
         $('f-role').value = ag.roleTitle || '';
         $('f-persona').value = ag.persona || '';
-        $('agent-origin-badge').textContent = ag.swarmStatus
-          ? tr.badgeSwarm(ag.swarmStatus.swarmTitle)
-          : tr.badgeTemplate;
+
+        const badge = $('agent-origin-badge');
+        if (ag.subagentInfo) {
+          badge.className = 'tag subagent';
+          badge.textContent = tr.badgeSubagent(ag.subagentInfo.typeName);
+        } else if (ag.swarmStatus) {
+          badge.className = 'tag global';
+          badge.textContent = tr.badgeSwarm(ag.swarmStatus.swarmTitle);
+        } else if (ag.scopeType === 'project_agent') {
+          badge.className = 'tag project';
+          badge.textContent = tr.badgeProject;
+        } else {
+          badge.className = 'tag plugin';
+          badge.textContent = tr.badgeTemplate;
+        }
+
+        $('btn-delete-agent').style.display = ag.canDelete ? 'inline-flex' : 'none';
+        $('btn-save').textContent = ag.isChatAgent ? tr.saveAsTemplateBtn : tr.saveProfileBtn;
+
+        const tele = $('subagent-telemetry');
+        if (ag.subagentInfo) {
+          tele.style.display = 'flex';
+          const stText =
+            ag.subagentInfo.status === 'working'
+              ? tr.teleStatusWorking
+              : ag.subagentInfo.status === 'error'
+              ? tr.teleStatusError
+              : tr.teleStatusDone;
+          const chips = [
+            `<span class="tele-chip"><strong>${stText}</strong></span>`,
+            `<span class="tele-chip">${tr.teleType}: <code>${ag.subagentInfo.typeName}</code></span>`,
+            `<span class="tele-chip">${tr.teleSteps}: <code>${ag.subagentInfo.stepsCount || 0}</code></span>`,
+            `<span class="tele-chip" title="${ag.subagentInfo.conversationId}">${tr.teleSession}: <code>${String(ag.subagentInfo.conversationId).slice(0, 8)}</code></span>`
+          ];
+          if (state.activeChatMeta?.projectName) {
+            chips.push(`<span class="tele-chip">${tr.teleProject}: <code>${state.activeChatMeta.projectName}</code></span>`);
+          }
+          tele.innerHTML = chips.join('');
+        } else {
+          tele.style.display = 'none';
+          tele.innerHTML = '';
+        }
 
         const enabledTools = new Set(ag.tools || []);
         $('tools-summary').textContent = tr.toolsEnabled(enabledTools.size, TOOL_IDS.length);
@@ -1946,7 +2336,9 @@
         const tr = t();
         const tbl = $('matrix-table');
         tbl.innerHTML = '';
-        if (!state.agents.length || !state.skills.length) return;
+        const vis = visibleAgents();
+        const matrixAgents = vis.length ? vis : state.agents;
+        if (!matrixAgents.length || !state.skills.length) return;
 
         const thead = document.createElement('thead');
         const htr = document.createElement('tr');
@@ -1954,10 +2346,12 @@
         th0.textContent = tr.matrixColSkill;
         htr.appendChild(th0);
 
-        for (const ag of state.agents) {
+        for (const ag of matrixAgents) {
           const th = document.createElement('th');
           th.style.textAlign = 'center';
-          th.textContent = `@${ag.id}`;
+          th.title = ag.displayName || `@${ag.slug}`;
+          const shortTitle = ag.displayName || `@${ag.slug}`;
+          th.textContent = shortTitle.length > 18 ? shortTitle.slice(0, 16) + '…' : shortTitle;
           htr.appendChild(th);
         }
         thead.appendChild(htr);
@@ -1979,7 +2373,7 @@
           };
           row.appendChild(tdName);
 
-          for (const ag of state.agents) {
+          for (const ag of matrixAgents) {
             const td = document.createElement('td');
             td.className = 'cell-toggle';
             const has = (ag.skills || []).includes(sk.name);
@@ -2005,13 +2399,24 @@
       }
 
       function renderAll() {
+        const tr = t();
         applyStaticTranslations();
-        if (state.latestSwarm) {
+
+        const subCount = state.activeChatMeta?.subagentCount || 0;
+        if (state.latestSwarm && subCount > 0) {
+          $('swarm-pill').style.display = 'inline-flex';
+          $('swarm-pill-text').textContent = `${tr.pillSubagents(subCount)} · ${state.latestSwarm.title}`;
+        } else if (subCount > 0) {
+          $('swarm-pill').style.display = 'inline-flex';
+          $('swarm-pill-text').textContent = tr.pillSubagents(subCount);
+        } else if (state.latestSwarm) {
           $('swarm-pill').style.display = 'inline-flex';
           $('swarm-pill-text').textContent = state.latestSwarm.title;
         } else {
           $('swarm-pill').style.display = 'none';
         }
+
+        renderContextBar();
         renderRoster();
         renderProfile();
         renderPresetsBar();
@@ -2019,22 +2424,64 @@
         renderMatrix();
       }
 
-      async function loadState() {
-        const conv = currentConvId();
+      async function loadState({ forceScopeReset = false } = {}) {
+        const conv = effectiveConvId();
         const res = await apiGet(`/api/state?conversationId=${encodeURIComponent(conv)}`);
         if (!res || !res.ok) return;
+
         state.skills = res.skills || [];
         state.agents = res.agents || [];
         state.latestSwarm = res.latestSwarm || null;
+        state.activeChatMeta = res.activeChatMeta || null;
+        state.recentChats = res.recentChats || [];
         if (res.settings?.lang) state.lang = res.settings.lang;
         if (Array.isArray(res.presets) && res.presets.length > 0) {
           state.presets = res.presets;
         }
-        if (!state.selectedId || !state.agents.some((a) => a.id === state.selectedId)) {
-          state.selectedId = state.agents[0]?.id || null;
+
+        const resolvedKey = res.activeChatMeta?.resolvedConversationId || conv || '__none__';
+        if (forceScopeReset || state.scopeInitializedForConv !== resolvedKey) {
+          state.scopeInitializedForConv = resolvedKey;
+          const hasChatAgents = state.agents.some((a) => a.isChatAgent);
+          state.agentScope = hasChatAgents ? 'chat' : 'templates';
+          if (res.activeChatMeta?.focusedSubagentId && state.agents.some((a) => a.id === res.activeChatMeta.focusedSubagentId)) {
+            state.selectedId = res.activeChatMeta.focusedSubagentId;
+          } else {
+            const vis = visibleAgents();
+            state.selectedId = vis[0]?.id || state.agents[0]?.id || null;
+          }
+        } else {
+          // If new chat subagents arrived while watching a previously empty chat, auto-reveal them!
+          if (state.agentScope === 'templates' && state.agents.some((a) => a.isChatAgent && a.subagentInfo?.status === 'working')) {
+            state.agentScope = 'chat';
+          }
+          const vis = visibleAgents();
+          if (!state.selectedId || !vis.some((a) => a.id === state.selectedId)) {
+            state.selectedId = vis[0]?.id || null;
+          }
         }
+
         renderAll();
       }
+
+      // Scope filter buttons
+      document.querySelectorAll('.scope-pill').forEach((btn) => {
+        btn.onclick = () => {
+          syncInputsToState();
+          state.agentScope = btn.getAttribute('data-scope') || 'all';
+          const vis = visibleAgents();
+          if (!vis.some((a) => a.id === state.selectedId)) {
+            state.selectedId = vis[0]?.id || null;
+          }
+          renderAll();
+        };
+      });
+
+      // Chat source selector
+      $('f-chat-source').onchange = async () => {
+        state.overrideConvId = $('f-chat-source').value || '';
+        await loadState({ forceScopeReset: true });
+      };
 
       // Language switcher
       document.querySelectorAll('.lang-btn').forEach((btn) => {
@@ -2050,18 +2497,19 @@
       $('btn-delete-agent').onclick = () => {
         const tr = t();
         const ag = currentAgent();
-        if (!ag) return;
+        if (!ag || !ag.canDelete) return;
+        const delSlug = ag.slug || ag.id;
         askConfirm({
-          title: tr.confirmDelAgentTitle(ag.id),
-          body: tr.confirmDelAgentBody(ag.id),
+          title: tr.confirmDelAgentTitle(delSlug),
+          body: tr.confirmDelAgentBody(delSlug),
           onConfirm: async () => {
-            const deletedId = ag.id;
-            const res = await apiGet(`/api/delete-agent?payload=${encodeURIComponent(toBase64({ id: deletedId, path: ag.path }))}`);
-            state.agents = state.agents.filter((a) => a.id !== deletedId);
-            state.selectedId = state.agents[0]?.id || null;
+            const res = await apiGet(`/api/delete-agent?payload=${encodeURIComponent(toBase64({ id: ag.id, slug: delSlug, path: ag.path }))}`);
+            state.agents = state.agents.filter((a) => a.id !== ag.id);
+            const vis = visibleAgents();
+            state.selectedId = vis[0]?.id || null;
             renderAll();
             if (res && res.ok) {
-              toast(tr.toastAgentDeleted(deletedId));
+              toast(tr.toastAgentDeleted(delSlug));
               await loadState();
             }
           }
@@ -2098,10 +2546,16 @@
 
       $('btn-add-agent').onclick = () => {
         syncInputsToState();
-        const id = `agent-${state.agents.length + 1}`;
+        if (state.agentScope === 'chat') {
+          state.agentScope = 'templates';
+        }
+        const tplCount = state.agents.filter((a) => !a.isChatAgent).length;
+        const slug = `agent-${tplCount + 1}`;
         state.agents.push({
-          id,
-          name: `studio-${id}`,
+          id: slug,
+          slug,
+          displayName: `@${slug}`,
+          name: `studio-${slug}`,
           roleTitle: '',
           model: 'gemini-3.8-flash-medium',
           tools: ['read_file', 'write_file', 'run_command'],
@@ -2109,9 +2563,10 @@
           persona: '',
           source: '🌍 Template',
           scopeType: 'global_template',
+          isChatAgent: false,
           canDelete: true
         });
-        state.selectedId = id;
+        state.selectedId = slug;
         renderAll();
         $('f-id').focus();
         $('f-id').select();
@@ -2127,8 +2582,9 @@
           await apiGet(`/api/save-skill?payload=${encodeURIComponent(skPayload)}`);
         }
         const payload = toBase64(ag);
-        await apiGet(`/api/save-agent?payload=${encodeURIComponent(payload)}`);
-        toast(tr.toastAgentSaved(ag.id, ag.skills.length));
+        const res = await apiGet(`/api/save-agent?payload=${encodeURIComponent(payload)}`);
+        const savedSlug = res?.id || ag.slug || ag.id;
+        toast(tr.toastAgentSaved(savedSlug, (ag.skills || []).length));
         await loadState();
       };
 
@@ -2138,7 +2594,8 @@
         const ag = currentAgent();
         if (!ag) return;
         const sk = ag.skills?.length ? ` Skills: ${ag.skills.join(', ')}.` : '';
-        const text = `@${ag.id} (${ag.model}): ${ag.persona}${sk}`;
+        const handle = ag.slug || ag.id;
+        const text = `@${handle} (${ag.model}): ${ag.persona}${sk}`;
         navigator.clipboard?.writeText(text).catch(() => {});
         toast(tr.toastCopied);
       };
@@ -2157,7 +2614,7 @@
           if (ag && !ag.skills.includes(res.name)) ag.skills.push(res.name);
           await loadState();
           document.querySelector('.tab[data-tab="profile"]').click();
-          toast(tr.toastSkillCreated(res.name, ag?.id));
+          toast(tr.toastSkillCreated(res.name, ag?.slug || ag?.id));
         }
       };
 
@@ -2166,7 +2623,34 @@
         toast(t().toastSynced);
       };
 
-      loadState();
+      // Watch for host conversation switches in Antigravity sidebar and live-working subagents
+      state.lastResolvedHostConvId = hostConvId();
+      setInterval(() => {
+        if (document.hidden) return;
+        const curHost = hostConvId();
+        if (!state.overrideConvId && curHost !== state.lastResolvedHostConvId) {
+          state.lastResolvedHostConvId = curHost;
+          loadState({ forceScopeReset: true });
+          return;
+        }
+        const activeTag = document.activeElement?.tagName;
+        const isEditingForm = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+        if (!isEditingForm && state.agents.some((a) => a.subagentInfo?.status === 'working')) {
+          loadState();
+        }
+      }, 2200);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          const curHost = hostConvId();
+          if (!state.overrideConvId && curHost !== state.lastResolvedHostConvId) {
+            state.lastResolvedHostConvId = curHost;
+            loadState({ forceScopeReset: true });
+          }
+        }
+      });
+
+      loadState({ forceScopeReset: true });
     })();
   </script>
 </body>
