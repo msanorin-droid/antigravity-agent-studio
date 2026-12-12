@@ -566,6 +566,18 @@ function parseConversationAgentsData(appData, convId) {
     });
   }
 
+  // Fallback: detect project roots from any absolute path mentioning /.agents/ or workspaceUris anywhere in the transcript
+  for (const m of raw.matchAll(/(\/(?:Users|home)\/[^"\s\\`']+?)\/\.agents\//g)) {
+    const root = m[1];
+    if (!root.startsWith(GEMINI_DIR) && safeStat(root)?.isDirectory()) workspaceDirs.add(root);
+  }
+  for (const m of raw.matchAll(/file:\/\/(\/[^"\s\\]+)/g)) {
+    if (!/workspace/i.test(raw.slice(Math.max(0, m.index - 60), m.index))) continue;
+    let p = '';
+    try { p = decodeURIComponent(m[1]); } catch { continue; }
+    if (!p.startsWith(GEMINI_DIR) && safeStat(p)?.isDirectory()) workspaceDirs.add(p);
+  }
+
   const wsList = [...workspaceDirs];
   const projectName = wsList.length > 0 ? basename(wsList[0]) : '';
 
@@ -913,9 +925,13 @@ function discoverAgentsAndSwarms(currentConvId) {
         const raw = safeRead(join(ws, f));
         if (raw) persona += (persona ? '\n\n---\n\n' : '') + `# ${f}\n` + raw.trim().slice(0, 6000);
       }
-      for (const folder of safeReaddir(join(ws, '.agents', 'skills'))) projSkillNames.push(folder);
+      for (const folder of safeReaddir(join(ws, '.agents', 'skills'))) {
+        if (existsSync(join(ws, '.agents', 'skills', folder, 'SKILL.md'))) projSkillNames.push(folder);
+      }
       for (const plug of safeReaddir(join(ws, '.agents', 'plugins'))) {
-        for (const folder of safeReaddir(join(ws, '.agents', 'plugins', plug, 'skills'))) projSkillNames.push(folder);
+        for (const folder of safeReaddir(join(ws, '.agents', 'plugins', plug, 'skills'))) {
+          if (existsSync(join(ws, '.agents', 'plugins', plug, 'skills', folder, 'SKILL.md'))) projSkillNames.push(folder);
+        }
       }
     }
     chatAgents.push({
@@ -923,7 +939,7 @@ function discoverAgentsAndSwarms(currentConvId) {
       slug: 'main',
       displayName: '👑 ' + (convCtx.projectName || 'Main agent'),
       name: 'main',
-      roleTitle: `Основной агент чата${convCtx.chatTitle ? ': ' + convCtx.chatTitle : ''}`,
+      roleTitle: convCtx.projectName ? `Основной агент (оркестратор) проекта ${convCtx.projectName}` : 'Основной агент (оркестратор) этого чата',
       model: convCtx.orchestratorModel || 'gemini-3.8-flash-medium',
       tools: convCtx.mainTools.length ? convCtx.mainTools : ['read_file', 'write_file', 'edit_file', 'run_command', 'manage_task', 'search_web'],
       skills: [...new Set([...convCtx.mainSkills, ...projSkillNames])],
