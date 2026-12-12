@@ -1333,6 +1333,8 @@
           badgeSwarm: (t) => `🐝 В рое этого чата (${t})`,
           badgeProject: '📁 Проектный агент',
           badgeTemplate: '🌍 Глобальный шаблон',
+          badgeMain: '👑 Основной агент чата',
+          cardMainSub: (n) => `👑 Основной · ${n} ск.`,
           cardSubagentSub: (tp, steps) => `🤖 ${tp} · ${steps} шаг.`,
           cardSwarmSub: (n) => `🐝 Рой чата · ${n} ск.`,
           cardProjectSub: (n) => `📁 Проект · ${n} ск.`,
@@ -1443,6 +1445,8 @@
           badgeSwarm: (t) => `🐝 Active in Chat Swarm (${t})`,
           badgeProject: '📁 Project Agent',
           badgeTemplate: '🌍 Global Template',
+          badgeMain: '👑 Main chat agent',
+          cardMainSub: (n) => `👑 Main · ${n} sk.`,
           cardSubagentSub: (tp, steps) => `🤖 ${tp} · ${steps} st.`,
           cardSwarmSub: (n) => `🐝 Chat Swarm · ${n} sk.`,
           cardProjectSub: (n) => `📁 Project · ${n} sk.`,
@@ -1553,6 +1557,8 @@
           badgeSwarm: (t) => `🐝 Ushbu chat galasida (${t})`,
           badgeProject: '📁 Loyiha agenti',
           badgeTemplate: '🌍 Global shablon',
+          badgeMain: '👑 Chat asosiy agenti',
+          cardMainSub: (n) => `👑 Asosiy · ${n} ko‘n.`,
           cardSubagentSub: (tp, steps) => `🤖 ${tp} · ${steps} qadam`,
           cardSwarmSub: (n) => `🐝 Chat galasi · ${n} ko‘n.`,
           cardProjectSub: (n) => `📁 Loyiha · ${n} ko‘n.`,
@@ -2026,7 +2032,9 @@
           const sub = document.createElement('div');
           sub.className = 'agent-sub';
           const skCount = (ag.skills || []).length;
-          if (ag.subagentInfo) {
+          if (ag.scopeType === 'chat_main') {
+            sub.textContent = tr.cardMainSub(skCount);
+          } else if (ag.subagentInfo) {
             sub.textContent = tr.cardSubagentSub(ag.subagentInfo.typeName, ag.subagentInfo.stepsCount || 0);
           } else if (ag.swarmStatus) {
             sub.textContent = tr.cardSwarmSub(skCount);
@@ -2062,7 +2070,10 @@
         $('f-persona').value = ag.persona || '';
 
         const badge = $('agent-origin-badge');
-        if (ag.subagentInfo) {
+        if (ag.scopeType === 'chat_main') {
+          badge.className = 'tag subagent';
+          badge.textContent = tr.badgeMain;
+        } else if (ag.subagentInfo) {
           badge.className = 'tag subagent';
           badge.textContent = tr.badgeSubagent(ag.subagentInfo.typeName);
         } else if (ag.swarmStatus) {

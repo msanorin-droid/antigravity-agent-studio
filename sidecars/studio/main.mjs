@@ -322,6 +322,9 @@ function parseConversationAgentsData(appData, convId) {
   const definedTypes = new Map();
   const pendingInvocations = [];
   const messageCountByRecipient = new Map();
+  const mainTools = new Set();
+  const mainSkills = new Set();
+  let mainSteps = 0;
 
   // Lazy loader for specific line in transcript_full.jsonl ONLY when tool_calls were truncated
   let fullLinesCache = null;
@@ -376,6 +379,15 @@ function parseConversationAgentsData(appData, convId) {
     if (typeof step.model === 'string' && step.model) orchestratorModel = step.model;
 
     let calls = Array.isArray(step.tool_calls) ? step.tool_calls : [];
+    mainSteps++;
+    for (const tc of calls) {
+      if (!tc || typeof tc.name !== 'string') continue;
+      if (KNOWN_TOOL_IDS.includes(tc.name)) mainTools.add(tc.name);
+      if (tc.name === 'read_file' && tc.args?.Path) {
+        const sm = /\/skills\/([^/]+)\/SKILL\.md$/i.exec(String(unwrapArg(tc.args.Path)));
+        if (sm) mainSkills.add(sm[1]);
+      }
+    }
     if (!calls.length) continue;
 
     // Inspect write/edit file paths in tool calls to detect project roots with .agents/
@@ -564,6 +576,9 @@ function parseConversationAgentsData(appData, convId) {
     projectName,
     workspaceDirs: wsList,
     orchestratorModel,
+    mainTools: [...mainTools],
+    mainSkills: [...mainSkills],
+    mainSteps,
     subagents: [...subagentsMap.values()],
     mtimeMs: st.mtimeMs,
   };
@@ -888,6 +903,40 @@ function discoverAgentsAndSwarms(currentConvId) {
 
   const chatAgents = [];
   const templateAgents = [];
+
+  // 0. Main (orchestrator) agent of this conversation
+  if (convCtx) {
+    let persona = '';
+    const projSkillNames = [];
+    for (const ws of workspaceDirs) {
+      for (const f of ['GEMINI.md', 'AGENTS.md']) {
+        const raw = safeRead(join(ws, f));
+        if (raw) persona += (persona ? '\n\n---\n\n' : '') + `# ${f}\n` + raw.trim().slice(0, 6000);
+      }
+      for (const folder of safeReaddir(join(ws, '.agents', 'skills'))) projSkillNames.push(folder);
+      for (const plug of safeReaddir(join(ws, '.agents', 'plugins'))) {
+        for (const folder of safeReaddir(join(ws, '.agents', 'plugins', plug, 'skills'))) projSkillNames.push(folder);
+      }
+    }
+    chatAgents.push({
+      id: 'main:' + convCtx.convId,
+      slug: 'main',
+      displayName: '👑 ' + (convCtx.projectName || 'Main agent'),
+      name: 'main',
+      roleTitle: `Основной агент чата${convCtx.chatTitle ? ': ' + convCtx.chatTitle : ''}`,
+      model: convCtx.orchestratorModel || 'gemini-3.8-flash-medium',
+      tools: convCtx.mainTools.length ? convCtx.mainTools : ['read_file', 'write_file', 'edit_file', 'run_command', 'manage_task', 'search_web'],
+      skills: [...new Set([...convCtx.mainSkills, ...projSkillNames])],
+      persona: persona || 'Основной агент (оркестратор) этого чата. Правила проекта (GEMINI.md / AGENTS.md) не найдены.',
+      source: '👑 Main agent',
+      scopeType: 'chat_main',
+      isChatAgent: true,
+      canDelete: false,
+      path: join(STUDIO_AGENTS_DIR, 'main.md'),
+      swarmStatus: null,
+      subagentInfo: null,
+    });
+  }
 
   // 1. Subagents spawned by Orchestrator / invoke_subagent in this conversation
   if (convCtx && convCtx.subagents.length > 0) {
